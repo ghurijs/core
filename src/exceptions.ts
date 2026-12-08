@@ -329,11 +329,29 @@ export function notFoundResponse(
 }
 
 /**
+ * The value a handler or middleware actually threw. Hono 5 hands non-Error throws (a thrown `Response`, a
+ * string, a plain object) to `onError` wrapped in a plain `Error` whose `cause` is the original value.
+ */
+export function unwrapThrown(err: unknown): unknown {
+  if (
+    err instanceof Error &&
+    Object.getPrototypeOf(err) === Error.prototype &&
+    'cause' in err &&
+    err.cause !== undefined &&
+    !(err.cause instanceof Error) &&
+    (err.message === '' || err.message === err.cause)
+  )
+    return err.cause
+  return err
+}
+
+/**
  * Turn any thrown value into a Response: registered handlers first, then `HttpError` subclasses,
  * `ValidationError` (400), `ObjectDoesNotExist` (404), Hono's `HTTPException`, and finally 500.
  * With `DEBUG` off, 404s go through `HANDLER_404` and uncaught errors through `HANDLER_500` when set.
  */
-export async function handleException(err: unknown, c: Context): Promise<Response> {
+export async function handleException(thrown: unknown, c: Context): Promise<Response> {
+  const err = unwrapThrown(thrown)
   if (err instanceof Response) return err
   for (const r of [...registered]) {
     if (!r.match(err)) continue

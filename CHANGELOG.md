@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Hono 5: the `hono` peer and dev dependency is now `^5.0.0` and `@hono/node-server` `^2.1.11`, and `engines.node` is
+  `>=22.12` (Hono 5 needs it). Apps must upgrade `hono` with this release.
+- A non-`Error` thrown from middleware or a mounted Hono app (`throw c.redirect('/login/')`, a string) is handled like
+  one thrown from a view: a thrown `Response` is returned, anything else is a 500 through `handleException`. Hono 5
+  passes such values to `onError` wrapped in an `Error` (`cause` = the value); `createApp`'s error handler and
+  `handleException()` unwrap it, so `onError` and registered handlers see what was thrown. New `unwrapThrown(err)` does
+  the same for your own Hono code.
+
 ## 0.1.0-alpha.5
 
 - `parseCron(expr)` / `isValidCron(expr)`: cron expressions with Cloudflare Cron Triggers semantics (UTC, day of

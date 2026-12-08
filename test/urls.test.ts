@@ -219,4 +219,19 @@ describe('edge cases', () => {
     expect((await h.request('/robotsXtxt')).status).toBe(404)
     expect((await (await h.request('/f/a/b/edit/')).json()).kwargs).toEqual({ p: 'a/b' })
   })
+
+  // Hono 5 changed wildcard matching and rejects RegExpRouter params that can match '' (SmartRouter falls back).
+  it('keeps literal `*`, empty-matching converters and strict trailing slashes', async () => {
+    registerConverter('optdigits', { regex: '[0-9]*', toJs: String, toUrl: String })
+    const h = honoFor([
+      path('star*/', (c) => c.text('star')),
+      path('a/<optdigits:n>/x/', echo('opt')),
+      path('posts/<int:id>/', echo('post')),
+    ])
+    expect((await h.request('/star*/')).status).toBe(200)
+    expect((await h.request('/starx/')).status).toBe(404)
+    expect((await (await h.request('/a/12/x/')).json()).kwargs).toEqual({ n: '12' })
+    expect((await (await h.request('/a//x/')).json()).kwargs).toEqual({ n: '' })
+    expect((await h.request('/posts/3')).status).toBe(404)
+  })
 })

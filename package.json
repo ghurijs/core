@@ -46,7 +46,7 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "scripts": {
     "build": "tsup",
@@ -58,16 +58,16 @@
     "format": "biome format --write src test"
   },
   "peerDependencies": {
-    "@hono/node-server": "^2.1.0",
-    "hono": "^4.13.0"
+    "@hono/node-server": "^2.1.11",
+    "hono": "^5.0.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.6",
     "@cloudflare/workers-types": "^5.20261110.0",
-    "@hono/node-server": "^2.1.0",
+    "@hono/node-server": "^2.1.11",
     "@types/node": "^24.0.0",
     "esbuild": "^0.27.7",
-    "hono": "^4.13.0",
+    "hono": "^5.0.0",
     "miniflare": "^5.20261110.1-beta",
     "tsup": "^8.5.1",
     "typescript": "~5.9.3",
