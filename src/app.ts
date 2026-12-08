@@ -11,7 +11,7 @@ import {
   setGlobalContext,
 } from './context'
 import { ImproperlyConfigured } from './errors'
-import { type ExceptionHandler, handleException, notFoundHandler } from './exceptions'
+import { type ExceptionHandler, handleException, notFoundHandler, unwrapThrown } from './exceptions'
 import { type MiddlewareEntry, toHonoMiddleware, validateHost } from './middleware'
 import { defineSettings, type GhuriSettings, isSettingsFactory, type SettingsFactory } from './settings'
 import { requestFinished, requestStarted } from './signals'
@@ -146,7 +146,9 @@ export function createApp(
     urlconf.mount(hono)
     // 5. Error handling.
     hono.notFound(notFoundHandler(urlconf))
-    hono.onError(async (err, c) => {
+    hono.onError(async (wrapped, c) => {
+      // Ghuri promises "any thrown value": give handlers what was thrown, not Hono's wrapper.
+      const err = unwrapThrown(wrapped)
       if (options.onError) {
         const res = await options.onError(err, c)
         if (res instanceof Response) return res

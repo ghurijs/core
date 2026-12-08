@@ -29,6 +29,7 @@ import {
   setUser,
   taskHandlers,
   tryGetContext,
+  unwrapThrown,
   ValidationError,
   wantsJson,
 } from '../src/index'
@@ -534,6 +535,37 @@ describe('options', () => {
     expect(await (await c.get('/errors/403/')).text()).toBe('nope')
     expect((await c.get('/errors/404/')).status).toBe(404)
     expect(await (await c.get('/custom')).text()).toBe('custom route')
+  })
+
+  it('maps non-Error throws from middleware and mounted apps (Hono 5 wraps them for onError)', async () => {
+    const seen: unknown[] = []
+    const mounted = new Hono()
+    mounted.get('/string', () => {
+      throw 'plain string'
+    })
+    const throwing = createApp(
+      makeSettings(false, {
+        MIDDLEWARE: [
+          async (c: Context, next: () => Promise<void>) => {
+            if (c.req.path === '/guarded/') throw c.redirect('/login/')
+            await next()
+          },
+        ],
+        ROOT_URLCONF: [path('guarded/', (c) => c.text('never')), path('raw/', mounted)],
+      }),
+      { onError: (err) => void seen.push(err) },
+    )
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const c = createTestClient(throwing)
+    const res = await c.get('/guarded/')
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/login/')
+    expect((await c.get('/raw/string')).status).toBe(500)
+    spy.mockRestore()
+    // onError sees what was thrown, not Hono's wrapper
+    expect(seen[0]).toBeInstanceOf(Response)
+    expect(seen[1]).toBe('plain string')
+    expect(unwrapThrown(new Error('real', { cause: 'x' }))).toBeInstanceOf(Error)
   })
 
   it('accepts a plain settings object', async () => {
